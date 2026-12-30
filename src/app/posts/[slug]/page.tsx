@@ -5,7 +5,7 @@ import { selectChannel } from "@/lib/catalog";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { getPostBySlug, getAllPostsMeta } from "@/lib/posts";
-import { incrementViews, listAds } from "@/server/repo";
+import { getSettings, incrementViews, listAds } from "@/server/repo";
 import { BlogSidebar } from "@/components/BlogSidebar";
 import { PostCard } from "@/components/PostCard";
 import { Icon } from "@/components/Icon";
@@ -52,6 +52,7 @@ export default async function PostPage({
     if (!post.locked) incrementViews(realSlug);
   } catch {}
   const posts = getAllPostsMeta();
+  const settings = getSettings();
   const position = posts.findIndex((p) => p.slug === realSlug);
   const newer = position > 0 ? posts[position - 1] : undefined;
   const older = position >= 0 ? posts[position + 1] : undefined;
@@ -206,6 +207,34 @@ export default async function PostPage({
               </ul>
             </section>
           )}
+          <section className="article-cta" aria-label="延伸资料与实战咨询">
+            <div className="article-cta-body">
+              <span className="article-cta-kicker">实战落地 · 持续交流</span>
+              <h2>需要本文配套资料，或想把方案落地到你的业务中？</h2>
+              <p>
+                扫码添加<strong>「阿凡达｜AI实战提效」</strong>，备注
+                <strong>「实战」</strong>获取部署脚本与精选配置资料包，或直接预约个人排障与企业 AI / 机器人 / 算力安全落地咨询。
+              </p>
+              <div className="article-cta-actions">
+                <a href="/consult" className="primary-button">
+                  <Icon name="chat" size={16} />
+                  个人实战指导 / 代部署
+                </a>
+                <a href="/consult#enterprise" className="secondary-button">
+                  企业应用落地合作
+                  <Icon name="arrow" size={15} />
+                </a>
+              </div>
+            </div>
+            <div className="article-cta-qr">
+              <img
+                src={settings.wechatQr?.trim() || "/wechat-qr.jpg"}
+                alt="阿凡达｜AI实战提效 微信二维码"
+                loading="lazy"
+              />
+              <span>微信扫码 · 备注「实战」</span>
+            </div>
+          </section>
           <footer className="article-footer">
             <div className="tag-cloud">
               {post.tags.map((t) => (
@@ -215,9 +244,9 @@ export default async function PostPage({
               ))}
             </div>
             <p>
-              有疑问，或想进一步交流？
+              欢迎交流更多 AI、机器人与基础设施实战问题：
               <a href="/consult">
-                联系阿凡达 <Icon name="arrow" size={15} />
+                预约咨询 <Icon name="arrow" size={15} />
               </a>
             </p>
           </footer>
@@ -251,7 +280,13 @@ export default async function PostPage({
           </section>
         )}
       </div>
-      <BlogSidebar posts={posts} ads={listAds(true)} />
+      <BlogSidebar
+        posts={posts}
+        ads={listAds(true)}
+        toc={post.toc}
+        wechatQr={settings.wechatQr}
+        wechatNote={settings.wechatNote}
+      />
     </div>
   );
 }

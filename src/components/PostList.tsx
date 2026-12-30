@@ -15,6 +15,8 @@ export function PostList({
   allPosts = posts,
   tabs,
   serverSearch = false,
+  wechatQr,
+  wechatNote,
 }: {
   posts: PostMeta[];
   ads?: AdItem[];
@@ -24,6 +26,8 @@ export function PostList({
   allPosts?: PostMeta[];
   tabs?: ReactNode;
   serverSearch?: boolean;
+  wechatQr?: string;
+  wechatNote?: string;
 }) {
   const [query, setQuery] = useState(initialQuery);
   const [page, setPage] = useState(1);
@@ -135,6 +139,8 @@ export function PostList({
         compact={!filtered.length}
         posts={allPosts}
         ads={ads}
+        wechatQr={wechatQr}
+        wechatNote={wechatNote}
         filters={
           <section className="catalog-filters" aria-label="全站文章搜索">
             <div className="cat-box">

@@ -1,6 +1,7 @@
 "use client";
 
 import { EditorialWorkbench } from "@/components/EditorialWorkbench";
+import { DistributionWorkbench } from "@/components/DistributionWorkbench";
 import type { EditorialCandidate } from "@/lib/editorial";
 import { ContentFields } from "@/components/ContentFields";
 import { CoverField } from "@/components/CoverField";
@@ -371,6 +372,15 @@ function EditForm() {
           </a>
         </div>
       </div>
+
+      <DistributionWorkbench
+        title={form.title}
+        description={form.description}
+        content={form.content}
+        slug={form.slug || toSlug(form.title)}
+        category={form.category}
+        tags={form.tags}
+      />
     </>
   );
 }

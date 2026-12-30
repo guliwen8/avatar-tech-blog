@@ -17,13 +17,14 @@ interface CatalogItem {
 }
 export const CHANNELS = {
   all: {
-    title: "最新文章",
-    description: "技术教程、实用工具与折腾笔记。",
+    title: "最新实战文章",
+    description:
+      "AI 工具、机器人应用、硬件算力、软件开源与网络数据库安全实战。",
     href: "/",
   },
   tutorials: {
-    title: "教程",
-    description: "从操作步骤到实战经验，一起把技术用起来。",
+    title: "实战教程",
+    description: "从底层原理到可复现操作步骤，推动技术真正落地。",
     href: "/tutorials",
   },
   notes: {

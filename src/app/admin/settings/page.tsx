@@ -9,11 +9,14 @@ function SettingsInner() {
   const ready = useAdminReady();
   const { show, node } = useToast();
   const [siteName, setSiteName] = useState("阿凡达博客");
-  const [sub, setSub] = useState("技术折腾笔记");
+  const [sub, setSub] = useState("AI · 机器人 · 算力与安全实战");
   const [desc, setDesc] = useState("");
   const [primary, setPrimary] = useState("#24a5db");
   const [contactEmail, setContactEmail] = useState("");
   const [consultationUrl, setConsultationUrl] = useState("");
+  const [wechatQr, setWechatQr] = useState("");
+  const [wechatNote, setWechatNote] = useState("");
+  const [icp, setIcp] = useState("");
   const [newPwd, setNewPwd] = useState("");
 
   useEffect(() => {
@@ -26,6 +29,9 @@ function SettingsInner() {
         if (s.primaryColor) setPrimary(s.primaryColor);
         setContactEmail(s.contactEmail || "");
         setConsultationUrl(s.consultationUrl || "");
+        setWechatQr(s.wechatQr || "");
+        setWechatNote(s.wechatNote || "");
+        setIcp(s.siteIcp || "");
       })
       .catch(() => {});
   }, [ready]);
@@ -38,6 +44,9 @@ function SettingsInner() {
       primaryColor: primary,
       contactEmail: contactEmail.trim(),
       consultationUrl: consultationUrl.trim(),
+      wechatQr: wechatQr.trim(),
+      wechatNote: wechatNote.trim(),
+      siteIcp: icp.trim(),
     });
     show("设置已保存");
   }
@@ -115,6 +124,41 @@ function SettingsInner() {
               placeholder="https://"
             />
           </div>
+        </div>
+        <div className="form-grid">
+          <div className="form-row">
+            <label htmlFor="wechat-qr">微信二维码图片地址（选填）</label>
+            <input
+              id="wechat-qr"
+              value={wechatQr}
+              onChange={(e) => setWechatQr(e.target.value)}
+              placeholder="/wechat-qr.jpg"
+            />
+            <p className="form-hint">
+              留空默认使用站点内置的「阿凡达｜AI实战提效」微信二维码。
+            </p>
+          </div>
+          <div className="form-row">
+            <label htmlFor="wechat-note">扫码引导语（选填）</label>
+            <input
+              id="wechat-note"
+              value={wechatNote}
+              onChange={(e) => setWechatNote(e.target.value)}
+              placeholder="备注「实战」领资料包或咨询落地"
+            />
+          </div>
+        </div>
+        <div className="form-row">
+          <label htmlFor="site-icp">ICP 备案号（选填）</label>
+          <input
+            id="site-icp"
+            value={icp}
+            onChange={(e) => setIcp(e.target.value)}
+            placeholder="例如：浙ICP备2026000000号"
+          />
+          <p className="form-hint">
+            填写后会显示在页脚并链接到工信部备案系统；未备案可留空。
+          </p>
         </div>
         <div className="form-actions">
           <button className="btn btn-primary" onClick={saveBasic}>

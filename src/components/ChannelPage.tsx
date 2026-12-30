@@ -1,7 +1,8 @@
 import { getAllPostsMeta } from "@/lib/posts";
 import { CHANNELS, selectChannel, type Channel } from "@/lib/catalog";
-import { listAds } from "@/server/repo";
+import { getSettings, listAds } from "@/server/repo";
 import { PostList } from "./PostList";
+import { HomeHero } from "./HomeHero";
 export function ChannelPage({
   channel,
   videoFilter = "all",
@@ -10,6 +11,7 @@ export function ChannelPage({
   videoFilter?: "all" | "free" | "member";
 }) {
   const posts = getAllPostsMeta();
+  const settings = getSettings();
   const meta = CHANNELS[channel];
   const access = channel === "member-videos" ? "member" : videoFilter;
   const selected = selectChannel(posts, channel);
@@ -20,11 +22,15 @@ export function ChannelPage({
       )
     : selected;
   return (
-    <PostList
-      posts={visible}
-      allPosts={posts}
-      ads={listAds(true).filter((a) => a.position === "侧边栏")}
-      tabs={
+    <>
+      {channel === "all" && <HomeHero />}
+      <PostList
+        posts={visible}
+        allPosts={posts}
+        ads={listAds(true).filter((a) => a.position === "侧边栏")}
+        wechatQr={settings.wechatQr}
+        wechatNote={settings.wechatNote}
+        tabs={
         isVideo ? (
           <nav className="video-filters" aria-label="视频筛选">
             {[
@@ -47,8 +53,9 @@ export function ChannelPage({
           </nav>
         ) : undefined
       }
-      title={meta.title}
-      description={meta.description}
-    />
+        title={meta.title}
+        description={meta.description}
+      />
+    </>
   );
 }

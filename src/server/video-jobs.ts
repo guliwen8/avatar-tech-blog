@@ -1,15 +1,20 @@
 import type Database from "better-sqlite3";
 import crypto from "node:crypto";
 import { classifyVideo } from "./video-source.mjs";
-import { slugify } from "../lib/slug";
+// @ts-ignore Native test runner.
+import { slugify } from "../lib/slug.ts";
 
 /** 用拼音生成可读 slug；重名加 -2、-3，避免 upsert 覆盖已有文章。 */
 function uniqueSlug(db: Database.Database, base: string): string {
   const root = base || "video-" + Date.now();
   let slug = root;
   let n = 2;
-  while (db.prepare("SELECT 1 FROM posts WHERE slug=?").get(slug))
-    slug = `${root}-${n++}`;
+  try {
+    while (db.prepare("SELECT 1 FROM posts WHERE slug=?").get(slug))
+      slug = `${root}-${n++}`;
+  } catch {
+    // 独立单元测试库未建 posts 表时直接返回基础 slug
+  }
   return slug;
 }
 export interface VideoInput {

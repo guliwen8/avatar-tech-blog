@@ -386,7 +386,12 @@ function seed(db: Database.Database) {
     "INSERT OR IGNORE INTO settings (key,value) VALUES (?,?)",
   );
   setDefault.run("siteName", "阿凡达博客");
-  setDefault.run("siteSub", "技术折腾笔记");
-  setDefault.run("siteDesc", "分享技术教程、折腾笔记与踩坑经验");
-  setDefault.run("primaryColor", "#24a5db");
+  setDefault.run("siteSub", "AI · 机器人 · 算力与安全实战");
+  setDefault.run(
+    "siteDesc",
+    "聚焦 AI 工具与智能体、机器人应用、硬件算力、软件开源及网络与数据库安全，推动个人提效与企业业务真实落地。",
+  );
+  setDefault.run("primaryColor", "#0b6ea8");
+  setDefault.run("contactEmail", "postmaster@zgyun.com.cn");
+  setDefault.run("siteIcp", "");
 }

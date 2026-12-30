@@ -11,19 +11,66 @@ export const dynamic = "force-dynamic";
 const SITE_URL =
   process.env.NEXT_PUBLIC_SITE_URL || "https://blog.zgyun.com.cn";
 
-export const metadata: Metadata = {
-  // 社交平台要求 og:image 是绝对地址，必须提供 metadataBase。
-  metadataBase: new URL(SITE_URL),
-  title: "阿凡达的技术博客",
-  description: "分享技术教程、折腾笔记与踩坑经验",
-  openGraph: {
-    type: "website",
-    siteName: "阿凡达的技术博客",
-    locale: "zh_CN",
-    url: SITE_URL,
-  },
-  twitter: { card: "summary_large_image" },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const settings = getSettings();
+  const siteName = settings.siteName || "阿凡达博客";
+  const siteSub = settings.siteSub || "AI · 机器人 · 算力与安全实战";
+  const description =
+    settings.siteDesc ||
+    "聚焦 AI 工具与智能体、机器人应用、硬件算力、软件开源及网络与数据库安全，推动个人提效与企业业务真实落地。";
+  const title = `${siteName} · ${siteSub}`;
+
+  return {
+    // 社交平台要求 og:image 是绝对地址，必须提供 metadataBase。
+    metadataBase: new URL(SITE_URL),
+    title: {
+      default: title,
+      template: `%s · ${siteName}`,
+    },
+    description,
+    applicationName: siteName,
+    authors: [{ name: "阿凡达", url: `${SITE_URL}/about` }],
+    creator: "阿凡达",
+    keywords: [
+      "阿凡达博客",
+      "AI 工具",
+      "智能体",
+      "机器人应用",
+      "硬件算力",
+      "NAS",
+      "自托管",
+      "网络安全",
+      "数据库安全",
+      "企业智能化落地",
+    ],
+    alternates: {
+      canonical: "/",
+    },
+    openGraph: {
+      type: "website",
+      locale: "zh_CN",
+      url: SITE_URL,
+      siteName,
+      title,
+      description,
+    },
+    twitter: {
+      card: "summary_large_image",
+      title,
+      description,
+    },
+    robots: {
+      index: true,
+      follow: true,
+      googleBot: {
+        index: true,
+        follow: true,
+        "max-image-preview": "large",
+        "max-snippet": -1,
+      },
+    },
+  };
+}
 
 export default async function RootLayout({
   children,
@@ -35,7 +82,13 @@ export default async function RootLayout({
   const navItems = listModules("nav");
   const settings = getSettings();
   const siteName = settings.siteName || "阿凡达博客";
-  const siteSub = settings.siteSub || "技术折腾笔记";
+  const siteSub = settings.siteSub || "AI · 机器人 · 算力与安全实战";
+  const siteDesc =
+    settings.siteDesc ||
+    "聚焦 AI 工具、机器人应用、硬件算力、软件开源与网络数据库安全，推动个人提效与企业业务真实落地。";
+  const contactEmail =
+    (settings.contactEmail || "").trim() || "postmaster@zgyun.com.cn";
+  const icp = (settings.siteIcp || "").trim();
 
   return (
     <html lang="zh-CN" suppressHydrationWarning>
@@ -63,7 +116,7 @@ export default async function RootLayout({
             <a href="/" className="footer-brand">
               {siteName}
             </a>
-            <p>{settings.siteDesc || "分享技术教程、折腾笔记与踩坑经验"}</p>
+            <p>{siteDesc}</p>
             <nav aria-label="页脚导航">
               <a href="/categories">全部分类</a>
               <a href="/about">关于本站</a>
@@ -71,8 +124,32 @@ export default async function RootLayout({
               <a href="/terms">服务说明</a>
               <a href="/privacy">隐私说明</a>
             </nav>
+            <div className="footer-contact">
+              {contactEmail && (
+                <a href={`mailto:${contactEmail}`}>{contactEmail}</a>
+              )}
+              <a
+                href="https://www.zgyun.com.cn"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                正云智能官网
+              </a>
+              <a href="/consult">咨询与反馈</a>
+            </div>
+            {icp && (
+              <small className="footer-icp">
+                <a
+                  href="https://beian.miit.gov.cn/"
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  {icp}
+                </a>
+              </small>
+            )}
             <small>
-              © {new Date().getFullYear()} {siteName} · Powered by Next.js
+              © {new Date().getFullYear()} {siteName} · 个人技术实战与产业观察分享 · 保留所有权利
             </small>
           </div>
         </footer>

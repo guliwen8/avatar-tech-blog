@@ -211,3 +211,279 @@ export async function requestEditorialAI(
     req.end(payload);
   });
 }
+
+const PRESET_MODELS: { match: RegExp; models: string[] }[] = [
+  {
+    match: /minimax/i,
+    models: [
+      "MiniMax-M2.5",
+      "MiniMax-M2",
+      "MiniMax-Text-01",
+      "abab6.5s-chat",
+    ],
+  },
+  {
+    match: /deepseek/i,
+    models: ["deepseek-chat", "deepseek-reasoner"],
+  },
+  {
+    match: /openai\.com/i,
+    models: ["gpt-4o", "gpt-4o-mini", "gpt-4.1", "o3-mini"],
+  },
+  {
+    match: /moonshot|kimi/i,
+    models: ["kimi-k2-0711-preview", "moonshot-v1-32k", "moonshot-v1-8k"],
+  },
+  {
+    match: /bigmodel|zhipu/i,
+    models: ["glm-4-plus", "glm-4-air", "glm-4-flash"],
+  },
+  {
+    match: /dashscope|aliyun/i,
+    models: ["qwen-max", "qwen-plus", "qwen-turbo"],
+  },
+  {
+    match: /siliconflow/i,
+    models: [
+      "deepseek-ai/DeepSeek-V3",
+      "deepseek-ai/DeepSeek-R1",
+      "Qwen/Qwen2.5-72B-Instruct",
+    ],
+  },
+];
+
+export function presetModelsForUrl(baseUrl: string): string[] {
+  const hit = PRESET_MODELS.find((p) => p.match.test(baseUrl));
+  return hit ? [...hit.models] : [];
+}
+
+function extractApiError(raw: string, statusCode?: number): string {
+  try {
+    const parsed = JSON.parse(raw);
+    const msg =
+      parsed?.error?.message ||
+      parsed?.base_resp?.status_msg ||
+      parsed?.message ||
+      parsed?.error;
+    if (typeof msg === "string" && msg.trim()) {
+      return `HTTP ${statusCode || "?"}：${msg.trim().slice(0, 180)}`;
+    }
+  } catch {}
+  return `AI 服务返回 HTTP ${statusCode || "?"}，请检查地址、模型名称和 API Key`;
+}
+
+export async function listProviderModels(
+  config: { baseUrl: string; apiKey: string },
+  deps = { lookup, request: https.request },
+): Promise<{ models: string[]; source: "remote" | "preset"; notice?: string }> {
+  const normalizedBase = providerUrl(config.baseUrl);
+  const presets = presetModelsForUrl(normalizedBase);
+  if (!config.apiKey) {
+    if (presets.length) {
+      return {
+        models: presets,
+        source: "preset",
+        notice: "未填写 API Key，已显示该服务商常用模型供参考；填入 Key 后可尝试拉取实时列表。",
+      };
+    }
+    throw new Error("请先填写或保存 API Key，再获取可用模型列表");
+  }
+  const endpoint = new URL(normalizedBase + "/models");
+  const addresses = await deps.lookup(endpoint.hostname, { all: true });
+  if (
+    !addresses.length ||
+    addresses.some((a) => !isPublicAddress(a.address, a.family))
+  ) {
+    throw new Error("AI 服务域名解析到了非公网地址，已拒绝连接");
+  }
+  try {
+    const remoteModels = await new Promise<string[]>((resolve, reject) => {
+      const req = deps.request(
+        endpoint,
+        {
+          method: "GET",
+          headers: {
+            Authorization: "Bearer " + config.apiKey,
+            Accept: "application/json",
+          },
+          lookup: (_host, options, callback) => {
+            if (options.all) callback(null, addresses);
+            else callback(null, addresses[0].address, addresses[0].family);
+          },
+        },
+        (res) => {
+          let bytes = 0;
+          const chunks: Buffer[] = [];
+          res.on("data", (chunk) => {
+            bytes += chunk.length;
+            if (bytes > 512 * 1024) {
+              req.destroy(new Error("模型列表响应过大"));
+              return;
+            }
+            chunks.push(chunk);
+          });
+          res.on("error", reject);
+          res.on("end", () => {
+            const raw = Buffer.concat(chunks).toString("utf8");
+            if (res.statusCode !== 200) {
+              reject(new Error(extractApiError(raw, res.statusCode)));
+              return;
+            }
+            try {
+              const data = JSON.parse(raw);
+              const list = Array.isArray(data?.data)
+                ? data.data
+                : Array.isArray(data?.models)
+                  ? data.models
+                  : [];
+              const ids = Array.from(
+                new Set(
+                  list
+                    .map((item: any) =>
+                      typeof item === "string"
+                        ? item.trim()
+                        : typeof item?.id === "string"
+                          ? item.id.trim()
+                          : "",
+                    )
+                    .filter(Boolean),
+                ),
+              ) as string[];
+              ids.sort((a, b) => a.localeCompare(b));
+              resolve(ids);
+            } catch {
+              reject(new Error("模型列表返回格式不兼容"));
+            }
+          });
+        },
+      );
+      const timer = setTimeout(
+        () => req.destroy(new Error("获取模型列表超时（15 秒）")),
+        15000,
+      );
+      req.on("close", () => clearTimeout(timer));
+      req.on("error", reject);
+      req.end();
+    });
+
+    if (remoteModels.length) {
+      return { models: remoteModels, source: "remote" };
+    }
+    if (presets.length) {
+      return {
+        models: presets,
+        source: "preset",
+        notice: "接口未返回模型列表，已提供该服务商常用模型供选择（也可手动输入任意模型名）。",
+      };
+    }
+    return {
+      models: [],
+      source: "remote",
+      notice: "接口返回为空，请手动填写模型名称。",
+    };
+  } catch (error) {
+    if (presets.length) {
+      return {
+        models: presets,
+        source: "preset",
+        notice: `该服务商不支持标准 /models 列表接口（${error instanceof Error ? error.message : "请求失败"}），已自动加载常用推荐模型；你也可以手动输入最新模型名并用“测试连通性”验证。`,
+      };
+    }
+    throw error;
+  }
+}
+
+export async function testProviderConnection(
+  config: { baseUrl: string; apiKey: string; model: string },
+  deps = { lookup, request: https.request },
+): Promise<{ ok: true; latencyMs: number; model: string; reply: string }> {
+  const normalizedBase = providerUrl(config.baseUrl);
+  const model = String(config.model || "").trim();
+  if (!model) throw new Error("测试前请先填写或选择一个模型名称");
+  if (!config.apiKey) throw new Error("测试前请先填写或保存 API Key");
+  const endpoint = new URL(normalizedBase + "/chat/completions");
+  const addresses = await deps.lookup(endpoint.hostname, { all: true });
+  if (
+    !addresses.length ||
+    addresses.some((a) => !isPublicAddress(a.address, a.family))
+  ) {
+    throw new Error("AI 服务域名解析到了非公网地址，已拒绝连接");
+  }
+  const startedAt = Date.now();
+  const payload = JSON.stringify({
+    model,
+    messages: [{ role: "user", content: "请只回复 OK" }],
+    max_completion_tokens: model.startsWith("MiniMax-") ? 64 : 24,
+    store: false,
+  });
+  return new Promise((resolve, reject) => {
+    const req = deps.request(
+      endpoint,
+      {
+        method: "POST",
+        headers: {
+          Authorization: "Bearer " + config.apiKey,
+          "Content-Type": "application/json",
+          "Content-Length": Buffer.byteLength(payload),
+        },
+        lookup: (_host, options, callback) => {
+          if (options.all) callback(null, addresses);
+          else callback(null, addresses[0].address, addresses[0].family);
+        },
+      },
+      (res) => {
+        let bytes = 0;
+        const chunks: Buffer[] = [];
+        res.on("data", (chunk) => {
+          bytes += chunk.length;
+          if (bytes > 256 * 1024) {
+            req.destroy(new Error("测试响应过大"));
+            return;
+          }
+          chunks.push(chunk);
+        });
+        res.on("error", reject);
+        res.on("end", () => {
+          const raw = Buffer.concat(chunks).toString("utf8");
+          if (res.statusCode !== 200) {
+            reject(new Error(extractApiError(raw, res.statusCode)));
+            return;
+          }
+          try {
+            const data = JSON.parse(raw);
+            if (data?.base_resp?.status_code && data.base_resp.status_code !== 0) {
+              reject(
+                new Error(
+                  `服务商返回错误：${data.base_resp.status_msg || data.base_resp.status_code}`,
+                ),
+              );
+              return;
+            }
+            const reply = String(
+              data?.choices?.[0]?.message?.content || "OK",
+            )
+              .trim()
+              .slice(0, 60);
+            resolve({
+              ok: true,
+              latencyMs: Date.now() - startedAt,
+              model: String(data?.model || model),
+              reply: reply || "OK",
+            });
+          } catch {
+            reject(new Error("连接有响应，但返回内容不是标准 JSON 格式"));
+          }
+        });
+      },
+    );
+    const timer = setTimeout(
+      () => req.destroy(new Error("连通性测试超时（20 秒），请检查网络或接口地址")),
+      20000,
+    );
+    req.on("close", () => clearTimeout(timer));
+    req.on("error", (error) =>
+      reject(new Error(error.message || "连接失败，请检查地址与网络")),
+    );
+    req.end(payload);
+  });
+}

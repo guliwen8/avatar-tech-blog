@@ -3,6 +3,7 @@
 
 # Next.js 构建产物
 /.next
+/.next-*
 /out
 
 # 环境变量
